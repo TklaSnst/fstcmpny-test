@@ -1,0 +1,17 @@
+{% extends 'transactions/base.html' %}
+
+{% block title %}Запись не найдена{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card p-4 shadow-sm text-center">
+                <h2 class="mb-4">Запись не найдена</h2>
+                <p class="mb-4">Запрашиваемая запись не существует или у вас нет прав для её просмотра.</p>
+                <a href="/transactions/" class="btn btn-primary">Вернуться к списку записей</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

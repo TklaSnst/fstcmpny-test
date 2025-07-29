@@ -1,0 +1,61 @@
+{% extends 'transactions/base.html' %}
+
+{% block title %}Регистрация{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card p-4 shadow-sm">
+                <h2 class="mb-4">Регистрация</h2>
+                <form id="register-form">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Имя пользователя</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Пароль</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Зарегистрироваться</button>
+                    <div id="result" class="mt-3"></div>
+                </form>
+                <div class="mt-3 text-center">
+                    <a href="/transactions/user/login/" class="btn btn-outline-light w-100">Войти</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+    document.getElementById('register-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const data = {
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value
+        };
+    fetch('/transactions/user/register/submit/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if(result.success) {
+            document.getElementById('result').innerHTML = '<div class="alert alert-success">Пользователь создан! <a href=\"/transactions/user/login/\" class=\"alert-link\">Войти</a></div>';
+            } else {
+                document.getElementById('result').innerHTML = '<div class="alert alert-danger">' + (result.error || 'Ошибка регистрации') + '</div>';
+            }
+        })
+        .catch(() => {
+            document.getElementById('result').innerHTML = '<div class="alert alert-danger">Ошибка регистрации!</div>';
+        });
+    });
+{% endblock %}
+</body>
+</html> 

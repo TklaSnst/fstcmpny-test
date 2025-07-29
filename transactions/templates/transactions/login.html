@@ -1,0 +1,68 @@
+{% extends 'transactions/base.html' %}
+
+{% block title %}Вход{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card p-4 shadow-sm">
+                <h2 class="mb-4">Вход</h2>
+                <form id="login-form">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Имя пользователя</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Пароль</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Войти</button>
+                    <div id="result" class="mt-3"></div>
+                </form>
+                <div class="mt-3 text-center">
+                    <a href="/transactions/user/register/" class="btn btn-outline-light w-100">Зарегистрироваться</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+    document.getElementById('login-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const data = {
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value
+        };
+    fetch('/transactions/user/login/submit/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+            if(result.access) {
+            // Сохраняем токены в куки
+            document.cookie = `access_token=${result.access}; path=/; max-age=3600; SameSite=Strict`;
+            document.cookie = `refresh_token=${result.refresh}; path=/; max-age=86400; SameSite=Strict`;
+            document.getElementById('result').innerHTML = '<div class="alert alert-success">Успешный вход! Перенаправление...</div>';
+            // Перенаправляем на главную страницу
+            setTimeout(() => {
+                window.location.href = '/transactions/';
+            }, 1000);
+            } else {
+                document.getElementById('result').innerHTML = '<div class="alert alert-danger">' + (result.error || 'Ошибка входа') + '</div>';
+            }
+        })
+        .catch(() => {
+            document.getElementById('result').innerHTML = '<div class="alert alert-danger">Ошибка входа!</div>';
+        });
+    });
+{% endblock %}
+</body>
+</html> 
