@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}Дашборд - Система управления движением денежных средств{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Дашборд</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{% url 'cash_flow_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Новая транзакция
+        </a>
+    </div>
+</div>
+
+<!-- Статистика за текущий месяц -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <h3><i class="fas fa-arrow-up text-success"></i> Доходы</h3>
+                <h2 class="text-white">{{ current_month_income|floatformat:2 }} ₽</h2>
+                <p class="text-white-50">За текущий месяц</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <h3><i class="fas fa-arrow-down text-danger"></i> Расходы</h3>
+                <h2 class="text-white">{{ current_month_expense|floatformat:2 }} ₽</h2>
+                <p class="text-white-50">За текущий месяц</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stats-card">
+            <div class="card-body text-center">
+                <h3><i class="fas fa-balance-scale"></i> Баланс</h3>
+                <h2 class="text-white {% if current_month_balance >= 0 %}text-success{% else %}text-danger{% endif %}">
+                    {{ current_month_balance|floatformat:2 }} ₽
+                </h2>
+                <p class="text-white-50">За текущий месяц</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Статистика по категориям -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie"></i> Топ категорий за месяц</h5>
+            </div>
+            <div class="card-body">
+                {% if category_stats %}
+                    <div class="list-group list-group-flush">
+                        {% for stat in category_stats %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            {{ stat.category__name }}
+                            <span class="badge bg-primary rounded-pill">
+                                {{ stat.total|floatformat:2 }} ₽
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">Нет данных для отображения</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-clock"></i> Последние транзакции</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_transactions %}
+                    <div class="list-group list-group-flush">
+                        {% for transaction in recent_transactions %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-1">{{ transaction.category.name }} - {{ transaction.subcategory.name }}</h6>
+                                    <small class="text-muted">
+                                        {{ transaction.date|date:"d.m.Y" }} | 
+                                        {{ transaction.status.name }} | 
+                                        {{ transaction.transaction_type.name }}
+                                    </small>
+                                    {% if transaction.comment %}
+                                        <br><small class="text-muted">{{ transaction.comment|truncatechars:50 }}</small>
+                                    {% endif %}
+                                </div>
+                                <span class="badge {% if transaction.transaction_type.name == 'Пополнение' %}bg-success{% else %}bg-danger{% endif %} rounded-pill">
+                                    {% if transaction.transaction_type.name == 'Пополнение' %}+{% else %}-{% endif %}
+                                    {{ transaction.amount|floatformat:2 }} ₽
+                                </span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">Нет транзакций для отображения</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Быстрые действия -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-bolt"></i> Быстрые действия</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <a href="{% url 'cash_flow_create' %}" class="btn btn-outline-primary w-100 mb-2">
+                            <i class="fas fa-plus"></i> Новая транзакция
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{% url 'cash_flow_list' %}" class="btn btn-outline-secondary w-100 mb-2">
+                            <i class="fas fa-list"></i> Все транзакции
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{% url 'statistics' %}" class="btn btn-outline-info w-100 mb-2">
+                            <i class="fas fa-chart-bar"></i> Статистика
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

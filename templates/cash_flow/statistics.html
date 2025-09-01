@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block title %}Статистика - Система управления движением денежных средств{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">Статистика</h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> Назад к дашборду
+        </a>
+    </div>
+</div>
+
+<!-- График по месяцам -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-line"></i> Динамика доходов и расходов за последние 6 месяцев</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Статистика по категориям и статусам -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie"></i> Статистика по категориям</h5>
+            </div>
+            <div class="card-body">
+                {% if category_stats %}
+                    <div class="list-group list-group-flush">
+                        {% for stat in category_stats %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ stat.category__name }}</strong>
+                                <br>
+                                <small class="text-muted">{{ stat.total|floatformat:2 }} ₽</small>
+                            </div>
+                            <div class="progress flex-grow-1 mx-3" style="height: 20px;">
+                                <div class="progress-bar" role="progressbar" 
+                                     style="width: {% widthratio stat.total category_stats.0.total 100 %}%">
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">Нет данных для отображения</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-bar"></i> Статистика по статусам</h5>
+            </div>
+            <div class="card-body">
+                {% if status_stats %}
+                    <div class="list-group list-group-flush">
+                        {% for stat in status_stats %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ stat.status__name }}</strong>
+                                <br>
+                                <small class="text-muted">{{ stat.total|floatformat:2 }} ₽</small>
+                            </div>
+                            <div class="progress flex-grow-1 mx-3" style="height: 20px;">
+                                <div class="progress-bar bg-info" role="progressbar" 
+                                     style="width: {% widthratio stat.total status_stats.0.total 100 %}%">
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">Нет данных для отображения</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Таблица с данными по месяцам -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-table"></i> Детальная статистика по месяцам</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Месяц</th>
+                                <th>Доходы</th>
+                                <th>Расходы</th>
+                                <th>Баланс</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for month_data in months_data %}
+                            <tr>
+                                <td><strong>{{ month_data.month }}</strong></td>
+                                <td class="text-success">+{{ month_data.income|floatformat:2 }} ₽</td>
+                                <td class="text-danger">-{{ month_data.expense|floatformat:2 }} ₽</td>
+                                <td class="{% if month_data.balance >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ month_data.balance|floatformat:2 }} ₽
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('monthlyChart').getContext('2d');
+    
+    const monthsData = {{ months_data|safe }};
+    const labels = monthsData.map(item => item.month);
+    const incomeData = monthsData.map(item => item.income);
+    const expenseData = monthsData.map(item => item.expense);
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Доходы',
+                data: incomeData,
+                borderColor: 'rgb(75, 192, 192)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                tension: 0.1
+            }, {
+                label: 'Расходы',
+                data: expenseData,
+                borderColor: 'rgb(255, 99, 132)',
+                backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'top',
+                },
+                title: {
+                    display: true,
+                    text: 'Динамика доходов и расходов'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value + ' ₽';
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}
